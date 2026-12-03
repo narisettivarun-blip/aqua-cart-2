@@ -1,0 +1,7 @@
+# Upper bound keeps `use_container_width` (used throughout the UI) working.
+streamlit>=1.40,<1.50
+pandas>=2.0
+plotly>=5.24,<7
+# Optional: enables the full Claude-powered assistant when ANTHROPIC_API_KEY is set.
+# Without a key the assistant falls back to built-in smart rules, so the app still works.
+anthropic>=0.40

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aqua Cart</title>
+<style>
+:root{--bg:#eef6fb;--card:#fff;--ink:#0b2236;--mut:#5b7186;--acc:#0e7490;--line:#d5e3ee;--good:#15803d;--warn:#b45309;--bad:#b91c1c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#06121f;--card:#0d2236;--ink:#e6f1fb;--mut:#8fa6bb;--acc:#38bdf8;--line:#1c3a55;--good:#4ade80;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#06121f;--card:#0d2236;--ink:#e6f1fb;--mut:#8fa6bb;--acc:#38bdf8;--line:#1c3a55;--good:#4ade80;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+h1{font-size:20px;margin:0;color:var(--acc)}main{max-width:1100px;margin:0 auto;padding:14px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+button,select,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+button{cursor:pointer;font-weight:600}button.on,button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.sm{padding:4px 10px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card img{width:100%;height:140px;object-fit:cover;border-radius:10px;display:block}
+.price{font-size:19px;font-weight:800;color:var(--acc)}.mut{color:var(--mut);font-size:13px}
+.b{display:inline-block;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid currentColor;margin:2px 4px 2px 0}
+.great{color:var(--good)}.fair{color:var(--acc)}.high{color:var(--warn)}.over{color:var(--bad)}.unk{color:var(--mut)}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:3px 0}.bar i{display:block;height:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}.chip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.row>*{flex:1 1 140px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.kpi b{display:block;font-size:22px}
+.scroll{overflow-x:auto}.msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:90%}.u{background:var(--acc);color:#fff;margin-left:auto}.a{background:var(--card);border:1px solid var(--line)}
+.back{margin-bottom:10px}small.note{display:block;margin:14px 0;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1>🐟 Aqua Cart</h1>
+<label class="mut">Demo as <select id="who"></select></label></header>
+<main><nav id="nav"></nav><div id="view"></div>
+<small class="note">Demo web version: data is saved only in this browser. The full Streamlit app (real accounts, database, Claude assistant) is in the project zip.</small></main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const inr=n=>"₹"+Math.round(n).toLocaleString("en-IN");
+const KEY="aquacart_demo_v1";
+const seed=()=>({prices:{Rohu:180,Catla:190,Pomfret:650,"Tiger Prawns":550,Hilsa:900,"Seer Fish":800,Tuna:350,Mackerel:220,Sardine:150,Tilapia:140},
+users:[{id:1,name:"Ravi Kumar",phone:"9876500001",ok:1},{id:2,name:"Lakshmi Devi",phone:"9876500002",ok:1},{id:3,name:"Imran Sheikh",phone:"9876500003",ok:1},{id:4,name:"Anitha Reddy",phone:"9876500009",ok:0}],
+listings:[
+{id:1,s:1,fish:"Rohu",kg:120,price:165,addr:"Kolleru Lake, Eluru",hrs:3,c:"#e6785a",sold:0,note:"Fresh catch, call after 6 PM",d:0},
+{id:2,s:2,fish:"Catla",kg:200,price:195,addr:"Nagarjuna Sagar",hrs:8,c:"#c8a046",sold:0,note:"",d:1},
+{id:3,s:3,fish:"Pomfret",kg:40,price:610,addr:"Kakinada Harbour",hrs:2,c:"#bec8d7",sold:0,note:"Ice packed",d:1},
+{id:4,s:1,fish:"Tiger Prawns",kg:75,price:585,addr:"Bhimavaram",hrs:5,c:"#f09678",sold:0,note:"Size 30 count",d:2},
+{id:5,s:2,fish:"Hilsa",kg:25,price:1150,addr:"Machilipatnam",hrs:20,c:"#b4bec8",sold:0,note:"",d:3},
+{id:6,s:3,fish:"Tuna",kg:300,price:340,addr:"Visakhapatnam Port",hrs:12,c:"#5a78aa",sold:0,note:"Whole fish",d:4},
+{id:7,s:1,fish:"Sardine",kg:500,price:120,addr:"Vizag Harbour",hrs:6,c:"#96aabe",sold:1,note:"Bulk only",d:5}],next:8});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.prices)S=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let me="1",tab="home",open=0,chat=[],q="",sort="new";
+const isAdmin=()=>me==="admin";
+const svg=c=>"data:image/svg+xml;utf8,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b4a7d"/><stop offset="1" stop-color="#1a7aa8"/></linearGradient></defs><rect width="320" height="200" fill="url(#g)"/><ellipse cx="150" cy="100" rx="90" ry="48" fill="${c}"/><polygon points="238,100 300,55 300,145" fill="${c}" opacity=".8"/><circle cx="100" cy="88" r="6" fill="#fff"/><circle cx="101" cy="88" r="3" fill="#111"/></svg>`);
+const mp=f=>{f=f.toLowerCase();for(const k in S.prices)if(k.toLowerCase()===f)return S.prices[k];for(const k in S.prices){const n=k.toLowerCase();if(f&&(n.includes(f)||f.includes(n)))return S.prices[k]}return null};
+const deal=(p,m)=>{if(!m)return{k:"unk",t:"No market data",p:null};const d=(p-m)/m*100,k=d<=-10?"great":d<=10?"fair":d<=30?"high":"over";return{k,p:d,t:{great:"Great deal",fair:"Fair price",high:"Above market",over:"Overpriced"}[k]}};
+const fresh=h=>{const s=Math.max(0,Math.min(100,Math.round(100-h*2.5)));return{s,l:s>=80?"Very fresh":s>=50?"Fresh":s>=25?"Inspect carefully":"Not recommended",c:s>=80?"var(--good)":s>=50?"var(--acc)":s>=25?"var(--warn)":"var(--bad)"}};
+const badge=d=>`<span class="b ${d.k==="over"?"over":d.k}">${d.t}${d.p!=null?` (${d.p>0?"+":""}${Math.round(d.p)}%)`:""}</span>`;
+const fbar=h=>{const f=fresh(h);return`<div class="mut">Freshness ${f.s}/100 · ${f.l} · ${h}h</div><div class="bar"><i style="width:${f.s}%;background:${f.c}"></i></div>`};
+const uname=id=>(S.users.find(u=>u.id==id)||{}).name||"—",uphone=id=>(S.users.find(u=>u.id==id)||{}).phone||"";
+function card(l){const m=mp(l.fish);return`<div class="card"><img src="${svg(l.c)}" alt="${esc(l.fish)}"><div style="font-weight:700;margin-top:6px">${esc(l.fish)} ${l.sold?'<span class="b over">SOLD</span>':""}</div><div class="price">${inr(l.price)}<span class="mut"> /kg</span></div>${m?`<div class="mut">Market ${inr(m)}/kg</div>`:""}<div class="mut">📦 ${l.kg} kg · 📍 ${esc(l.addr)}</div>${badge(deal(l.price,m))}${fbar(l.hrs)}<button class="sm" data-open="${l.id}">Details</button></div>`}
+function home(){let L=S.listings.filter(l=>!q||(l.fish+l.addr).toLowerCase().includes(q.toLowerCase()));
+L.sort({new:(a,b)=>b.id-a.id,low:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,qty:(a,b)=>b.kg-a.kg}[sort]);
+const picks=!q?S.listings.filter(l=>!l.sold&&deal(l.price,mp(l.fish)).p!=null&&deal(l.price,mp(l.fish)).p<=5&&fresh(l.hrs).s>=50).sort((a,b)=>deal(a.price,mp(a.fish)).p-deal(b.price,mp(b.fish)).p).slice(0,3):[];
+return`<h3>📊 Today’s market price (per kg)</h3><div class="chips">${Object.entries(S.prices).map(([k,v])=>`<span class="chip">${esc(k)} <b>${inr(v)}</b></span>`).join("")}</div>
+<div class="row"><input id="q" placeholder="🔍 Search fish or location" value="${esc(q)}"><select id="sort">${[["new","Newest"],["low","Price: low to high"],["high","Price: high to low"],["qty","Quantity"]].map(([v,t])=>`<option value="${v}"${sort===v?" selected":""}>${t}</option>`).join("")}</select></div>
+${picks.length?`<h3>🔥 Best deals right now</h3><div class="grid">${picks.map(card).join("")}</div><h3>All listings</h3>`:""}
+<div class="grid">${L.map(card).join("")||'<p class="mut">No matching fish found.</p>'}</div>`}
+function detail(){const l=S.listings.find(x=>x.id==open);if(!l)return home();const m=mp(l.fish),mine=l.s==me;
+return`<button class="back" data-back>← Back</button><div class="card"><img style="height:260px" src="${svg(l.c)}" alt=""><h3>${esc(l.fish)} ${l.sold?'<span class="b over">SOLD</span>':""}</h3><div class="price">${inr(l.price)} /kg</div>${badge(deal(l.price,m))}${fbar(l.hrs)}
+<p>📦 ${l.kg} kg · 💰 Total ${inr(l.kg*l.price)}<br>📍 ${esc(l.addr)}</p>${l.note?`<p>📝 ${esc(l.note)}</p>`:""}
+<div class="card"><b>📞 Seller</b><br>${esc(uname(l.s))} · ${esc(uphone(l.s))}</div><p>${!l.sold&&!mine&&!isAdmin()?`<button class="pri" data-order="${l.id}">🛒 Place order</button>`:""}${mine&&!l.sold?`<button data-sold="${l.id}">Mark sold</button>`:""}${mine&&l.sold?`<button data-unsold="${l.id}">Mark unsold</button>`:""}</p></div>`}
+function sell(){if(isAdmin())return'<p class="mut">Switch to a seller to post a listing.</p>';
+return`<h3>💰 Sell your fish</h3><div class="row"><input id="f_fish" placeholder="Type of fish (e.g. Rohu)" list="fl"><datalist id="fl">${Object.keys(S.prices).map(k=>`<option value="${esc(k)}">`).join("")}</datalist><input id="f_kg" type="number" min="0" placeholder="Total weight (kg)"><input id="f_price" type="number" min="0" placeholder="Price per kg (₹)"><input id="f_hrs" type="number" min="0" value="2" placeholder="Caught hours ago"></div>
+<div class="row"><input id="f_addr" placeholder="Pickup address / location"><input id="f_note" maxlength="500" placeholder="Note (optional)"></div><div id="hint" class="mut"></div><p><button class="pri" id="post">Post listing</button> <span id="err" class="over"></span></p>`}
+function hint(){const f=$("#f_fish"),p=$("#f_price"),k=$("#f_kg");if(!f)return;const m=mp(f.value),pr=+p.value,kg=+k.value;$("#hint").innerHTML=(m?`💡 Market price for this fish: ${inr(m)}/kg `:"")+(m&&pr>0?badge(deal(pr,m)):"")+(kg>0&&pr>0?`<br>Total value: <b>${inr(kg*pr)}</b>`:"")}
+function insights(){const t=S.listings,sold=t.filter(l=>l.sold),gmv=sold.reduce((a,l)=>a+l.kg*l.price,0),by={};t.forEach(l=>by[l.fish]=(by[l.fish]||0)+l.kg);const mx=Math.max(1,...Object.values(by));
+const pv=[...new Set(t.map(l=>l.fish))].filter(mp).map(f=>{const a=t.filter(l=>l.fish===f);return[f,a.reduce((x,l)=>x+l.price,0)/a.length,mp(f)]});const pm=Math.max(1,...pv.flatMap(r=>[r[1],r[2]]));
+return`<h3>📈 Market insights</h3><div class="kpis">${[["Listings",t.length],["Available",t.length-sold.length],["Sold",sold.length],["Sales value",inr(gmv)]].map(([a,b])=>`<div class="card kpi"><span class="mut">${a}</span><b>${b}</b></div>`).join("")}</div>
+<div class="card"><b>Volume by fish (kg)</b>${Object.entries(by).map(([f,v])=>`<div class="mut">${esc(f)} · ${v}</div><div class="bar" style="height:10px"><i style="width:${v/mx*100}%;background:var(--acc)"></i></div>`).join("")}</div>
+<div class="card" style="margin-top:12px"><b>Seller price vs market (₹/kg)</b>${pv.map(([f,s,m])=>`<div class="mut">${esc(f)} · seller ${inr(s)} · market ${inr(m)}</div><div class="bar" style="height:8px"><i style="width:${s/pm*100}%;background:var(--acc)"></i></div><div class="bar" style="height:8px"><i style="width:${m/pm*100}%;background:var(--warn)"></i></div>`).join("")}</div>`}
+function reply(qs){const x=qs.toLowerCase(),o=[];for(const k in S.prices){const w=k.toLowerCase().split(/[\s()]+/).filter(w=>w.length>3&&w!=="fish");if(x.includes(k.toLowerCase())||w.some(z=>x.includes(z))){const b=S.prices[k];o.push(`Reference market price for ${k} is ${inr(b)}/kg. A fair listing is about ${inr(b*.9)}–${inr(b*1.1)}/kg; below ${inr(b*.9)} is a great deal and above ${inr(b*1.3)} looks overpriced.`);break}}
+if(/fresh|quality|stale|smell|check/.test(x))o.push("Freshness check: bright, clear, bulging eyes; bright red gills; firm flesh that springs back; mild sea smell, not sour.");
+if(/scam|safe|advance|otp|trust|fraud|pay/.test(x))o.push("Stay safe: never pay in advance without inspecting the fish, meet in a public place, and never share OTPs or bank details.");
+if(/sell|charge|list|post/.test(x)&&!o.length)o.push("To price your catch: check the market board on Home, price within ±10% of it, add a clear photo, and enter hours since catch so buyers see a freshness score.");
+return o.join("\n\n")||"I can help with market prices, freshness checks, safe buying and pricing your catch. Try asking about Rohu, Pomfret or Tuna."}
+function assistant(){return`<h3>🤖 AI fish assistant</h3><div class="row">${["What is a fair price for Rohu today?","How do I check if fish is fresh?","How do I avoid scams?"].map(s=>`<button class="sm" data-ask="${esc(s)}">${esc(s)}</button>`).join("")}</div>${chat.map(m=>`<div class="msg ${m.r}">${esc(m.t).replace(/\n/g,"<br>")}</div>`).join("")}<div class="row"><input id="ask" placeholder="Ask about prices, freshness, safe buying…"><button class="pri" id="askgo" style="flex:0 0 auto">Send</button></div>`}
+function admin(){if(!isAdmin())return'<p class="mut">Admin only. Choose “Admin” in the Demo as menu.</p>';const p=S.users.filter(u=>!u.ok);
+return`<h3>🛡️ Admin panel</h3><h4>Pending approvals</h4>${p.map(u=>`<div class="card row"><span>${esc(u.name)} · ${esc(u.phone)}</span><span><button class="sm pri" data-ap="${u.id}">Approve</button> <button class="sm" data-rj="${u.id}">Reject</button></span></div>`).join("")||'<p class="mut">No pending users.</p>'}
+<h4>Market prices</h4><div class="row"><input id="pn" placeholder="Fish name"><input id="pp" type="number" placeholder="₹ per kg"><button class="pri" id="psave" style="flex:0 0 auto">Save price</button></div>
+<div class="scroll">${Object.entries(S.prices).map(([k,v])=>`<div class="chip" style="display:inline-block;margin:3px">${esc(k)} ${inr(v)} <button class="sm" data-dp="${esc(k)}">🗑</button></div>`).join("")}</div>
+<h4>Listings</h4>${S.listings.map(l=>`<div class="card row"><span>#${l.id} ${esc(l.fish)} · ${l.kg} kg · ${inr(l.price)}/kg · ${l.sold?"Sold":"Available"}</span><button class="sm" data-del="${l.id}">Delete</button></div>`).join("")}
+<p><button id="reset">Reset demo data</button></p>`}
+function render(){const T=[["home","🏠 Home"],["sell","💰 Sell"],["insights","📈 Insights"],["assistant","🤖 Assistant"],["admin","🛡️ Admin"]];
+$("#who").innerHTML=S.users.filter(u=>u.ok).map(u=>`<option value="${u.id}"${me==u.id?" selected":""}>${esc(u.name)}</option>`).join("")+`<option value="admin"${isAdmin()?" selected":""}>Admin</option>`;
+$("#nav").innerHTML=T.map(([k,t])=>`<button class="${tab===k?"on":""}" data-tab="${k}">${t}</button>`).join("");
+$("#view").innerHTML=tab==="home"?(open?detail():home()):tab==="sell"?sell():tab==="insights"?insights():tab==="assistant"?assistant():admin();hint();save()}
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+if(d.tab){tab=d.tab;open=0}else if(d.open)open=+d.open;else if(d.back!==undefined)open=0;
+else if(d.order){const l=S.listings.find(x=>x.id==d.order);if(l&&!l.sold&&l.s!=me){l.sold=1;l.b=me;alert("Order placed! Marked as sold.")}}
+else if(d.sold)S.listings.find(x=>x.id==d.sold).sold=1;else if(d.unsold)S.listings.find(x=>x.id==d.unsold).sold=0;
+else if(d.ask)chat.push({r:"u",t:d.ask},{r:"a",t:reply(d.ask)});
+else if(t.id==="askgo"){const v=$("#ask").value.trim();if(v)chat.push({r:"u",t:v},{r:"a",t:reply(v)})}
+else if(d.ap)S.users.find(u=>u.id==d.ap).ok=1;else if(d.rj)S.users=S.users.filter(u=>u.id!=d.rj);
+else if(d.dp)delete S.prices[d.dp];else if(d.del)S.listings=S.listings.filter(l=>l.id!=d.del);
+else if(t.id==="psave"){const n=$("#pn").value.trim(),p=+$("#pp").value;if(n&&p>=0)S.prices[n]=p}
+else if(t.id==="reset"){if(confirm("Reset all demo data?"))S=seed()}
+else if(t.id==="post"){const g=id=>$(id).value.trim(),f=g("#f_fish"),kg=+g("#f_kg"),pr=+g("#f_price");
+if(!f||!(kg>0)||!(pr>0)||!g("#f_addr")){$("#err").textContent="Please fill fish, weight, price and address.";return}
+S.listings.push({id:S.next++,s:+me,fish:f,kg,price:pr,addr:g("#f_addr"),hrs:+g("#f_hrs")||0,c:"#4fb3a5",sold:0,note:g("#f_note"),d:0});tab="home";alert("Listing posted!")}
+else return;render()});
+document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value;const p=e.target.selectionStart;render();const n=$("#q");n.focus();n.setSelectionRange(p,p)}else if(["f_fish","f_price","f_kg"].includes(e.target.id))hint()});
+document.addEventListener("change",e=>{if(e.target.id==="sort"){sort=e.target.value;render()}else if(e.target.id==="who"){me=e.target.value;open=0;render()}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="ask")$("#askgo").click()});
+render();
+</script>
+</body>
+</html>
